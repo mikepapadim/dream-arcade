@@ -154,7 +154,7 @@ final class Training {
         double wrong = 0;
         for (int i = 0; i < Network.FRAME; i++) {
             double d = past[at + i] - real[g * Network.FRAME + i];
-            wrong += d * d;
+            wrong += Math.abs(d) > 0.3 ? d * d : 0; // a faint ripple over the whole frame is not a lost ball
         }
         return wrong > 25; // a ball is about 7 dots of 3 colours, and 4 for each
     }
