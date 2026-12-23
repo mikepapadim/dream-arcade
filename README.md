@@ -46,8 +46,8 @@ JDK 25 on the `PATH` or in `JAVA_HOME`. `./run.sh --plain` starts without the ca
 
 | Median of 5 starts, RTX 3070, JDK 25.0.2 | Without | With |
 |---|---:|---:|
-| The page answers | @PLAINPAGE@ | @AOTPAGE@ |
-| The first frame is imagined | @PLAINGPU@ | @AOTGPU@ |
+| The page answers | 0.50 s | 0.18 s |
+| The first frame is imagined | 3.20 s | 2.44 s |
 
 The page shows these times for its own start. The kernels are still compiled for the GPU at each start; the cache does not cover them.
 
