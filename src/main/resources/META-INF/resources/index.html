@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dream Arcade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Dream Arcade</h1>
+  <p>There is no game here. A neural network, in Java on the GPU, imagines every frame.</p>
+</header>
+<main>
+  <div class="screen"><canvas id="screen" aria-label="The game. Left and right arrow keys move the paddle; click the upper part to paint bricks"></canvas><p id="hint" role="status">Loading the network</p></div>
+  <aside>
+    <h2>All that it knows of the game</h2>
+    <div class="memory"><canvas width="64" height="64"></canvas><canvas width="64" height="64"></canvas><canvas width="64" height="64"></canvas><canvas width="64" height="64"></canvas></div>
+    <p>The last four frames, and the key you hold:</p>
+    <div class="keys"><button id="left" aria-label="left">&#9664;</button><button id="right" aria-label="right">&#9654;</button></div>
+    <p>No score, no speed, no list of bricks, no rule that a ball bounces. It has seen the game being played, and expects.</p>
+    <h2>Paint bricks into the dream</h2>
+    <div class="paints" id="paints"></div>
+    <p>Pick a colour and paint on the upper part of the screen. The ball will take them for real.</p>
+    <div class="tools"><button id="auto" aria-pressed="false">Play by itself</button><button id="begin">New dream</button><button id="pause" aria-pressed="false">Pause</button><button id="show" aria-pressed="false">Show the code</button></div>
+  </aside>
+  <div class="code" id="panel" hidden>
+    <div class="tabs" role="tablist"><button role="tab" data-tab="dream" aria-selected="true">Dreaming</button><button role="tab" data-tab="network" aria-selected="false">Network</button><button role="tab" data-tab="training" aria-selected="false">Training</button></div>
+    <pre id="code" tabindex="0"></pre>
+  </div>
+</main>
+<div id="server" class="server" aria-live="polite"><b id="server-name">Quarkus</b><span id="server-facts">connecting</span><span id="speed"></span></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

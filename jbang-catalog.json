@@ -1,0 +1,10 @@
+{
+  "catalogs": {},
+  "aliases": {
+    "dream": {
+      "script-ref": "DreamArcade.java",
+      "description": "A game that a neural network makes up frame by frame, in Java on the GPU. Quarkus, jitNN, TornadoVM"
+    }
+  },
+  "templates": {}
+}
