@@ -9,6 +9,7 @@ import java.util.stream.IntStream;
 
 import javax.imageio.ImageIO;
 
+import ai.beestream.jitnn.JitnnRuntime;
 import ai.beestream.jitnn.Tensor;
 import ai.beestream.jitnn.io.StateDict;
 import ai.beestream.jitnn.nn.optim.Adam;
@@ -20,7 +21,7 @@ import ai.beestream.jitnn.nn.optim.LRScheduler;
  */
 final class Training {
 
-    private static final int GAMES = 32;
+    private static final int GAMES = 16;
     private static final int AHEAD = 4; // frames for one step of training
     private static final int DOTS = Game.SIDE * Game.SIDE;
 
@@ -61,16 +62,26 @@ final class Training {
         }
     }
 
-    static void run(int steps, Path result) throws Exception {
+    /** @param first 1, or the step to go on from with the weights in the file */
+    static void run(int first, int steps, Path result) throws Exception {
         var network = new Network();
         var weights = network.parameters();
+        if (first > 1) {
+            var state = StateDict.load(result);
+            for (int i = 0; i < weights.size(); i++) {
+                weights.get(i).copyFrom(state.tensor("weights." + i).toFloatArray());
+            }
+        }
         var optimizer = Adam.adamW(weights, 5e-4f, 0.01f);
         var rate = LRScheduler.warmupCosine(optimizer, Math.min(500, steps / 10), steps, 0.03f);
         System.out.printf("%,d parameters, %,d steps%n", network.parameterCount(), steps);
         var pairs = IntStream.range(0, GAMES).mapToObj(i -> new Pair(100 + i)).toArray(Pair[]::new);
+        for (int step = 1; step < first; step++) {
+            rate.step();
+        }
         double sum = 0;
         long start = System.nanoTime();
-        for (int step = 1; step <= steps; step++) {
+        for (int step = first; step <= steps; step++) {
             var past = new float[GAMES * Network.PAST * Network.FRAME];
             var keys = new float[AHEAD][GAMES * Network.KEYS * DOTS];
             var real = new float[AHEAD][GAMES * Network.FRAME];
@@ -104,6 +115,7 @@ final class Training {
             loss.backward(); // through all the frames it made up
             optimizer.clipGradNorm(1f);
             optimizer.step();
+            JitnnRuntime.sync(loss, seen); // now it all runs, as one GPU plan
             sum += loss.item();
             // end::training[]
             float[] after = seen.toFloatArray();
@@ -174,9 +186,15 @@ final class Training {
     }
 
     private static void save(List<Tensor> weights, Path file) throws IOException {
+        var values = weights.stream().map(Tensor::toFloatArray).toList(); // all before the first is halved: reading runs what is recorded
+        var half = new Tensor[values.size()];
+        for (int i = 0; i < half.length; i++) {
+            half[i] = Tensor.of(values.get(i), weights.get(i).shape().dims()).half();
+        }
+        JitnnRuntime.sync(half);
         var state = new StateDict();
-        for (int i = 0; i < weights.size(); i++) {
-            state.put("weights." + i, Tensor.of(weights.get(i).toFloatArray(), weights.get(i).shape().dims()).half());
+        for (int i = 0; i < half.length; i++) {
+            state.put("weights." + i, half[i]);
         }
         state.save(file);
     }
