@@ -27,6 +27,7 @@ public class Arcade {
     private final ConcurrentLinkedQueue<Consumer<Dream>> wishes = new ConcurrentLinkedQueue<>();
     private final CopyOnWriteArraySet<Consumer<byte[]>> watching = new CopyOnWriteArraySet<>();
     private final SplittableRandom random = new SplittableRandom();
+    private volatile long gpuMillis;
     private volatile Status status = new Status(false, "", "", 0, 0, 0);
     private volatile int move;
     private volatile boolean paused;
@@ -58,6 +59,7 @@ public class Arcade {
         try (var dream = new Dream("/dream.safetensors")) {
             dream.next(0); // compiles the network for the GPU; later frames replay it
             String device = JitnnRuntime.backend() != Backend.TORNADO ? "CPU, slowly: jitNN found no GPU" : JitnnRuntime.onMetal() ? "GPU (Metal)" : JitnnRuntime.onCuda() ? "GPU (CUDA)" : "GPU";
+            gpuMillis = Start.millis();
             LOG.infof("the network dreams on the %s after %d ms", device, (System.nanoTime() - begin) / 1_000_000);
             dream.begin(Game.opening(random));
             double millis = 0;
@@ -126,6 +128,11 @@ public class Arcade {
     void leave(Consumer<byte[]> page) {
         watching.remove(page);
         move = 0;
+    }
+
+    /** From the start of the JVM to the first result of the network; 0 until then. */
+    long gpuMillis() {
+        return gpuMillis;
     }
 
     Status status() {

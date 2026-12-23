@@ -18,6 +18,7 @@
 //SOURCES src/main/java/demo/dream/Dream.java
 //SOURCES src/main/java/demo/dream/Game.java
 //SOURCES src/main/java/demo/dream/Main.java
+//SOURCES src/main/java/demo/dream/Start.java
 //SOURCES src/main/java/demo/dream/Network.java
 //SOURCES src/main/java/demo/dream/Training.java
 //FILES application.properties=src/main/resources/application.properties

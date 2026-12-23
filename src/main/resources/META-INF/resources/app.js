@@ -70,13 +70,21 @@ const toggle = (id, act) => { $(id).onclick = () => { const on = $(id).ariaPress
 toggle('pause', on => send(`pause ${on ? 1 : 0}`));
 $('begin').onclick = () => send('begin');
 
+// how this start went; the GPU's part comes a little later
+let started = false;
+async function facts() {
+  const server = await (await fetch('/api/server')).json(), s = ms => (ms / 1000).toFixed(2);
+  started = server.gpuMillis > 0;
+  $('server-facts').textContent = `Java ${server.java}, page after ${s(server.startMillis)} s, ${started ? `GPU after ${s(server.gpuMillis)} s` : 'GPU starting'}, ${server.aotCache ? 'with' : 'without'} Leyden AOT cache`;
+  return server;
+}
+
 function connect() {
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/dream`);
   socket.binaryType = 'arraybuffer';
   socket.onopen = async () => {
-    const {version, java, startMillis, pid} = await (await fetch('/api/server')).json();
-    $('server').className = 'server'; $('server-name').textContent = `Quarkus ${version} is running`;
-    $('server-facts').textContent = `Java ${java}, started in ${(startMillis / 1000).toFixed(2)} s, process ${pid}`; sent = 0;
+    const {version} = await facts();
+    $('server').className = 'server'; $('server-name').textContent = `Quarkus ${version} is running`; sent = 0;
   };
   socket.onmessage = ({data}) => { newest = new Uint8Array(data); past = [...past.slice(-3), newest]; if (auto) play(newest); };
   socket.onclose = () => { $('server').className = 'server down'; $('server-name').textContent = 'Quarkus has stopped'; $('server-facts').textContent = 'waiting for it to come back'; $('speed').textContent = ''; setTimeout(connect, 1500); };
@@ -86,6 +94,7 @@ let ready = false;
 setInterval(async () => {
   if (socket.readyState !== WebSocket.OPEN) return;
   try {
+    if (!started) await facts();
     const s = await (await fetch('/api/status')).json();
     if (s.ready && !ready) { ready = true; hint('Hold ◀ or ▶ to move the paddle'); }
     if (s.problem) hint(`It cannot run here: ${s.problem}`);
